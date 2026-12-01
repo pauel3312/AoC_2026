@@ -8,7 +8,14 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <Folder Include="AoC_Sources\" />
+      <None Update="AoC_Sources/test.txt" Condition="'$(Configuration)' == 'Debug'">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </None>
+      <None Update="AoC_Sources/data.txt" Condition="'$(Configuration)' != 'Debug'">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </None>
     </ItemGroup>
 
 </Project>
