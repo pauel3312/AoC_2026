@@ -1,0 +1,12 @@
+{
+  "author": "Pauel3312",
+  "name": "Advent of code day project template",
+  "description": "A template for creating advent of code day projects",
+  "identity": "Pauel3312.AoCDay.1.0",
+  "shortName": "AoCDay",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "TemplateProject"
+}
