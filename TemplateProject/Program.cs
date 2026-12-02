@@ -7,6 +7,9 @@ const string inputFileName = "test.txt";
 const string inputFileName = "data.txt";
 #endif
 
+var inputPath = Path.Combine(AppContext.BaseDirectory, "AoC_Sources", inputFileName);
+var lines = File.ReadAllLines(inputPath);
+var file = File.ReadAllText(inputPath);
 
 
 
