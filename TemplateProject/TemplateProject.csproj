@@ -8,6 +8,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\Helpers\Helpers.csproj" />
+    </ItemGroup>
+    
+    <ItemGroup>
         <None Update="AoC_Sources/test.txt" Condition="'$(Configuration)' == 'Debug'">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

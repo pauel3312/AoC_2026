@@ -1,4 +1,6 @@
-﻿#if DEBUG
+﻿using static Helpers.Helpers;
+
+#if DEBUG
 using System.Diagnostics;
 
 
