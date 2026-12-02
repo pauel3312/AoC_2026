@@ -8,5 +8,15 @@
     "language": "C#",
     "type": "project"
   },
-  "sourceName": "TemplateProject"
+  "sourceName": "TemplateProject",
+  "preferNameDirectory": true,
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "copyOnly": ["Program.cs"]
+        }
+      ]
+    }
+  ]
 }
