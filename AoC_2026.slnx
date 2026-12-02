@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Day1/Day1.csproj" />
+  <Project Path="Day2/Day2.csproj" />
   <Project Path="Helpers/Helpers.csproj" />
   <Project Path="TemplateProject/TemplateProject.csproj" />
 </Solution>
