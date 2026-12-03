@@ -1,0 +1,32 @@
+namespace Helpers;
+
+public class Vec2I(int x, int y) : IEquatable<Vec2I>
+{
+    public int X { get; set; } = x;
+    public int Y { get; set; } = y;
+    
+    public static Vec2I operator +(Vec2I left, Vec2I right)
+    {
+        return new Vec2I(left.X + right.X, left.Y + right.Y);
+    }
+    
+    public static Vec2I operator -(Vec2I left, Vec2I right)
+    {
+        return new Vec2I(left.X - right.X, left.Y - right.Y);
+    }
+    
+    public override string ToString() => $"Vec2I({X},{Y})";
+    
+    public bool Equals(Vec2I? other) => other != null && X == other.X && Y == other.Y;
+    
+    public override bool Equals(object? obj)
+    {
+        if (obj is null) return false;
+        if (ReferenceEquals(this, obj)) return true;
+        return obj.GetType() == GetType() && Equals((Vec2I)obj);
+    }
+    
+    // ReSharper disable NonReadonlyMemberInGetHashCode
+    public override int GetHashCode() => HashCode.Combine(X, Y);
+    // ReSharper restore NonReadonlyMemberInGetHashCode
+}
