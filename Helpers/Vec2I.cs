@@ -10,6 +10,11 @@ public class Vec2I(int x, int y) : IEquatable<Vec2I>
         return new Vec2I(left.X + right.X, left.Y + right.Y);
     }
     
+    public static Vec2I operator -(Vec2I self)
+    {
+        return new Vec2I(-self.X, -self.Y);
+    }
+    
     public static Vec2I operator -(Vec2I left, Vec2I right)
     {
         return new Vec2I(left.X - right.X, left.Y - right.Y);
