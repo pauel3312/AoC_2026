@@ -20,6 +20,16 @@ public class Vec2I(int x, int y) : IEquatable<Vec2I>
         return new Vec2I(left.X - right.X, left.Y - right.Y);
     }
     
+    public static bool operator ==(Vec2I left, Vec2I right)
+    {
+        return Equals(left, right);
+    }
+    
+    public static bool operator !=(Vec2I left, Vec2I right)
+    {
+        return !(left == right);
+    }
+    
     public override string ToString() => $"Vec2I({X},{Y})";
     
     public bool Equals(Vec2I? other) => other != null && X == other.X && Y == other.Y;

@@ -87,9 +87,10 @@ public class UndirectedGraph
         
         var currentNode = coordinateOneNode;
         
+        var goBack = true;
         var prevNode = node1;
         var distanceToNode1 = 1;
-        while (distancesTo2[currentNode.Id] < distancesTo2[node1.Id])
+        while (distancesTo2[currentNode.Id] < distancesTo2[prevNode.Id])
         {
             try
             {
@@ -103,18 +104,23 @@ public class UndirectedGraph
             }
             catch (ApplicationException)
             {
+                goBack = false;
                 break;
             }
         }
         
+        if (goBack)
+            distanceToNode1--;
+        
+        
         bool otherAxisIsY;
-        if (distanceToNode1 == coordinateDistance12.X)
+        if (distanceToNode1 == Math.Abs(coordinateDistance12.X))
         {
             coordinateOneNode.Coordinates = new Vec2I(node1.Coordinates!.X + 1 * Math.Sign(-coordinateDistance12.X),
                 node1.Coordinates!.Y);
             otherAxisIsY = true;
         }
-        else if (distanceToNode1 == coordinateDistance12.Y)
+        else if (distanceToNode1 == Math.Abs(coordinateDistance12.Y))
         {
             coordinateOneNode.Coordinates = new Vec2I(node1.Coordinates!.X,
                 node1.Coordinates!.Y + 1 * Math.Sign(-coordinateDistance12.Y));
@@ -153,32 +159,35 @@ public class UndirectedGraph
         
         i = 0;
         // Get a node orthogonal to the first populated line.
-        Node coordinateThreeNode;
-        do
-        {
-            coordinateThreeNode = _nodes[coordinateOneNode.Neighbours[i]];
-            i++;
-        } while (coordinateThreeNode.Coordinates != null);
+        var nodeOpposite = _nodes[
+            coordinateOneNode.Neighbours
+                .Where(n => coordinateTwoNode.Neighbours.Contains(n))
+                .First(n => n != node1.Id)
+        ];
         
-        if (distancesTo2[coordinateOneNode.Id] > distancesTo2[coordinateThreeNode.Id])
+        if (distancesTo2[coordinateOneNode.Id] > distancesTo2[nodeOpposite.Id])
         {
-            coordinateThreeNode.Coordinates = otherAxisIsY
-                ? new Vec2I(coordinateOneNode.Coordinates!.X, coordinateOneNode.Coordinates!.Y + 1 * Math.Sign(-coordinateDistance12.Y))
-                : new Vec2I(coordinateOneNode.Coordinates!.X + 1 * Math.Sign(-coordinateDistance12.X), coordinateOneNode.Coordinates!.Y);
+            nodeOpposite.Coordinates = otherAxisIsY
+                ? new Vec2I(coordinateOneNode.Coordinates!.X,
+                    coordinateOneNode.Coordinates!.Y + 1 * Math.Sign(-coordinateDistance12.Y))
+                : new Vec2I(coordinateOneNode.Coordinates!.X + 1 * Math.Sign(-coordinateDistance12.X),
+                    coordinateOneNode.Coordinates!.Y);
         }
         else
         {
-            coordinateThreeNode.Coordinates = otherAxisIsY
-                ? new Vec2I(coordinateOneNode.Coordinates!.X, coordinateOneNode.Coordinates!.Y + 1 * Math.Sign(coordinateDistance12.Y))
-                : new Vec2I(coordinateOneNode.Coordinates!.X + 1 * Math.Sign(coordinateDistance12.X), coordinateOneNode.Coordinates!.Y);
+            nodeOpposite.Coordinates = otherAxisIsY
+                ? new Vec2I(coordinateOneNode.Coordinates!.X,
+                    coordinateOneNode.Coordinates!.Y + 1 * Math.Sign(coordinateDistance12.Y))
+                : new Vec2I(coordinateOneNode.Coordinates!.X + 1 * Math.Sign(coordinateDistance12.X),
+                    coordinateOneNode.Coordinates!.Y);
         }
         
-        PopulateLineCoordinates(coordinateTwoNode, coordinateThreeNode);
-        PopulateLineCoordinates(coordinateOneNode, coordinateThreeNode);
+        PopulateLineCoordinates(coordinateTwoNode, nodeOpposite);
+        PopulateLineCoordinates(coordinateOneNode, nodeOpposite);
         
         var currentOne = coordinateOneNode;
         var previousOne = node1;
-        var currentTwo = coordinateThreeNode;
+        var currentTwo = nodeOpposite;
         var previousTwo = coordinateTwoNode;
         while (true)
         {
@@ -195,13 +204,14 @@ public class UndirectedGraph
             {
                 break;
             }
+            
             PopulateLineCoordinates(currentOne, currentTwo);
         }
-
+        
         currentOne = node1;
         previousOne = coordinateOneNode;
         currentTwo = coordinateTwoNode;
-        previousTwo = coordinateThreeNode;
+        previousTwo = nodeOpposite;
         while (true)
         {
             try
@@ -219,8 +229,6 @@ public class UndirectedGraph
             }
             PopulateLineCoordinates(currentOne, currentTwo);
         }
-        
-        Console.WriteLine("breakpoint here");
     }
     
     private void PopulateLineCoordinates(Node first, Node second)
