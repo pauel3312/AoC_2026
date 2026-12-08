@@ -20,14 +20,23 @@ public class Vec2I(int x, int y) : IEquatable<Vec2I>
         return new Vec2I(left.X - right.X, left.Y - right.Y);
     }
     
-    public static bool operator ==(Vec2I left, Vec2I right)
+    public static bool operator ==(Vec2I? left, Vec2I? right)
     {
+        if (left is null && right is null) return true;
+        if (left is null || right is null) return false;
         return Equals(left, right);
     }
     
-    public static bool operator !=(Vec2I left, Vec2I right)
+    public static bool operator !=(Vec2I? left, Vec2I? right)
     {
+        if (left is null && right is null) return false;
+        if (left is null || right is null) return true;
         return !(left == right);
+    }
+    
+    public static Vec2I operator /(Vec2I left, int right)
+    {
+        return new Vec2I(left.X / right, left.Y / right);
     }
     
     public override string ToString() => $"Vec2I({X},{Y})";
