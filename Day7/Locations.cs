@@ -1,3 +1,4 @@
+using System.Globalization;
 using Helpers;
 using static Helpers.Helpers;
 
@@ -12,11 +13,14 @@ public class Locations
     private readonly Dictionary<string, Vec2I> _coordinates = new();
     private readonly Queue<string> _instructionsToResolve = new();
     private readonly HashSet<string> _resolvedInstructions = [];
+    private readonly List<string> _allInstructions = [];
     
     public Vec2I ResolveLocation(string id)
     {
         PropagateCoordinates();
-        return _coordinates[id];
+        return _coordinates.TryGetValue(id, out var coordinate)
+            ? coordinate
+            : LocationEquationSolver.Resolve(_allInstructions, id);
     }
     
     private void PropagateCoordinates()
@@ -26,18 +30,17 @@ public class Locations
         {
             var instr = _instructionsToResolve.Dequeue();
             var words = instr.Split();
-            var id = words[0];
             string? resolvedLocation = null;
-            switch (words[2])
+            switch (words)
             {
-                case "at":
-                    _coordinates[id] = ParseVector(words[3]);
+                case [var id, "is", "at", var coordinatesText]:
+                    _coordinates[id] = ParseVector(coordinatesText);
                     resolvedLocation = id;
                     break;
-                case "between":
+                case [var id, "is", "between", var arg1, "and", var arg2]:
                     _coordinates.TryGetValue(id, out var midpoint);
-                    _coordinates.TryGetValue(words[3], out var p1);
-                    _coordinates.TryGetValue(words[5], out var p2);
+                    _coordinates.TryGetValue(arg1, out var p1);
+                    _coordinates.TryGetValue(arg2, out var p2);
                     var nullCount = ((List<bool>)[midpoint is null, p1 is null, p2 is null]).Count(n => n);
                     if (nullCount == 1)
                     {
@@ -48,13 +51,13 @@ public class Locations
                         }
                         else if (p1 is null)
                         {
-                            _coordinates[words[3]] = midpoint + midpoint - p2!;
-                            resolvedLocation = words[3];
+                            _coordinates[arg1] = midpoint + midpoint - p2!;
+                            resolvedLocation = arg1;
                         }
                         else
                         {
-                            _coordinates[words[5]] = midpoint + midpoint - p1;
-                            resolvedLocation = words[5];
+                            _coordinates[arg2] = midpoint + midpoint - p1;
+                            resolvedLocation = arg2;
                         }
                     }
                     else
@@ -70,25 +73,22 @@ public class Locations
                         }
                         else if (p1 is not null)
                         {
-                            resolvedLocation = GetLocationReferences(otherWords) .First(w => w != id && w != words[5]);
-                            var otherLocation = words[3];
-                            _coordinates[resolvedLocation] = _coordinates[otherLocation];
+                            resolvedLocation = GetLocationReferences(otherWords) .First(w => w != id && w != arg2);
+                            _coordinates[resolvedLocation] = _coordinates[arg1];
                         }
                         else if (p2 is not null)
                         {
-                            resolvedLocation = GetLocationReferences(otherWords).First(w => w != id && w != words[3]);
-                            var otherLocation = words[5];
-                            _coordinates[resolvedLocation] = _coordinates[otherLocation];
+                            resolvedLocation = GetLocationReferences(otherWords).First(w => w != id && w != arg1);
+                            _coordinates[resolvedLocation] = _coordinates[arg2];
                         }
                         else throw new ApplicationException("Invalid state");
                     }
                     
                     break;
-                default:
-                    Assert(words[3] == "from", $"invalid instruction: {instr}");
-                    var delta = ParseVector(words[2]);
+                case [var id, "is", var deltaStr, "from", var sourceLocation]:
+                    var delta = ParseVector(deltaStr);
                     _coordinates.TryGetValue(id, out var target);
-                    _coordinates.TryGetValue(words[4], out var source);
+                    _coordinates.TryGetValue(sourceLocation, out var source);
                     if (source != null)
                     {
                         _coordinates[id] = source + delta;
@@ -96,11 +96,13 @@ public class Locations
                     }
                     else
                     {
-                        _coordinates[words[4]] = target! - delta;
-                        resolvedLocation = words[4];
+                        _coordinates[sourceLocation] = target! - delta;
+                        resolvedLocation = sourceLocation;
                     }
                     
                     break;
+                default:
+                    throw new FormatException($"Invalid instruction: {instr}");
             }
             
             _resolvedInstructions.Add(instr);
@@ -123,10 +125,16 @@ public class Locations
             _instructionsToResolve.Enqueue(instr);
     }
     
-    private Vec2I ParseVector(string token)
+    internal static Vec2I ParseVector(string token)
     {
-        var coords = token.Split(',');
-        return new Vec2I(int.Parse(coords[0]), int.Parse(coords[1]));
+        var coordinates = token.Split(',');
+        if (coordinates.Length != 2)
+            throw new FormatException($"Invalid coordinate vector: {token}");
+        
+        return new Vec2I(
+            int.Parse(coordinates[0], NumberStyles.Integer, CultureInfo.InvariantCulture),
+            int.Parse(coordinates[1], NumberStyles.Integer, CultureInfo.InvariantCulture)
+        );
     }
     
     private bool IsResolvable(string instr, HashSet<string>? forbiddenBetweens = null)
@@ -247,6 +255,7 @@ public class Locations
     public void AddInstruction(string instr)
     {
         _propagated = false;
+        _allInstructions.Add(instr);
         var words = instr.Split();
         var id = words[0];
         if (!_locations.TryGetValue(id, out var location))
