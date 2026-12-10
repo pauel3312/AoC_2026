@@ -6,6 +6,7 @@
   <Project Path="Day5/Day5.csproj" />
   <Project Path="Day6/Day6.csproj" />
   <Project Path="Day7/Day7.csproj" />
+  <Project Path="Day9/Day9.csproj" />
   <Project Path="Helpers/Helpers.csproj" />
   <Project Path="TemplateProject/TemplateProject.csproj" />
 </Solution>
