@@ -50,9 +50,7 @@ public class Vec2I(int x, int y) : IEquatable<Vec2I>
         return obj.GetType() == GetType() && Equals((Vec2I)obj);
     }
     
-    // ReSharper disable NonReadonlyMemberInGetHashCode
     public override int GetHashCode() => HashCode.Combine(X, Y);
-    // ReSharper restore NonReadonlyMemberInGetHashCode
     
     public Vec2I Abs()
     {

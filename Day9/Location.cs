@@ -28,6 +28,19 @@ public class Location(Vec2I position, char value)
     
     public int PrintTime => BasePrintTime * (Position.Y + 1000 * Position.X + 1);
     
+    
+    public List<Vec2I> OpenLinks() => Value switch
+    {
+        '.' => [],
+        '|' => [Up, Down],
+        '-' => [Left, Right],
+        '7' => [Left, Down],
+        'F' => [Down, Right],
+        'L' => [Up, Right],
+        'J' => [Up, Left],
+        _ => throw new Exception($"Invalid value: {Value}")
+    };
+    
     public (LinkState Up, LinkState Left, LinkState Down, LinkState Right) LinkStates() => Value switch
     {
         '.' => (LinkState.Unknown, LinkState.Unknown, LinkState.Unknown, LinkState.Unknown),
@@ -81,6 +94,75 @@ public class Location(Vec2I position, char value)
         if (resolvedValue is null) return false;
         Value = resolvedValue.Value;
         return true;
+    }
+    
+    public void ChangeValue(Vec2I prev, Vec2I next)
+    {
+        if (Value != '.') return;
+        var directions = new[] { Up, Left, Down, Right };
+        var first = Array.IndexOf(directions, prev);
+        var second = Array.IndexOf(directions, next);
+        
+        if (first < 0 || second < 0 || first == second) return; //throw new ArgumentException("prev and next are the same, or one of them is not adjacent to us.");
+        if (first > second) (first, second) = (second, first);
+        
+        Value = (first, second) switch
+        {
+            (0, 1) => 'J',
+            (0, 2) => '|',
+            (0, 3) => 'L',
+            (1, 2) => '7',
+            (1, 3) => '-',
+            (2, 3) => 'F',
+            _ => Value
+        };
+    }    
+    public Vec2I[] OtherLinks(Vec2I prev) => [.. new[] { Up, Left, Down, Right }.Where(l => l != prev)];
+    
+    public Vec2I? GetNext(Vec2I prevLocation)
+    {
+        return Value switch
+        {
+            '.' => null,
+            'J' => prevLocation == Up ? Left : Up,
+            '|' => prevLocation == Up ? Down : Up,
+            'L' => prevLocation == Up ? Right : Up,
+            '7' => prevLocation == Left ? Down : Left,
+            'F' => prevLocation == Right ? Down : Right,
+            '-' => prevLocation == Left ? Right : Left,
+            _ => throw new ArgumentException($"Cannot GetNext on {Value}")
+        };
+    }
+    
+    public Stack<Vec2I> CurrentPath(Func<Vec2I, Location> getter)
+    {
+        var prev = OpenLinks().First();
+        var current = Position;
+        
+        while (true)
+        {
+            var next = getter(current).GetNext(prev);
+            if (next == null) break;
+            prev = current;
+            current = next;
+        }
+        
+        var stack = new Stack<Vec2I>();
+        stack.Push(current);
+        
+        (current, prev) = (prev, current);
+        stack.Push(current);
+        
+        while (true)
+        {
+            var next = getter(current).GetNext(prev);
+            if (next == null) break;
+            prev = current;
+            current = next;
+            stack.Push(current);
+        }
+        
+        return stack;
     }
 }
 
