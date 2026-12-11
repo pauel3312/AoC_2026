@@ -37,11 +37,11 @@ void PartOne(string line, int x0, int y0)
 void PartTwo(int x0, int y0)
 {
     Vec2I current = new(x0, y0);
-    var horizontal = new Vec2I(0, 0);
-    for (horizontal.X = 0; horizontal.X < width - x0; ++horizontal.X)
+    for (var x = 0; x < width - x0; ++x)
     {
-        for (horizontal.Y = 1; horizontal.Y < height - y0; ++horizontal.Y)
+        for (var y = 1; y < height - y0; ++y)
         {
+            var horizontal = new Vec2I(x, y);
             Vec2I vertical = new(-horizontal.Y, horizontal.X);
             Vec2I[] positions = [current + horizontal, current + vertical, current + horizontal + vertical];
             var valid = true;

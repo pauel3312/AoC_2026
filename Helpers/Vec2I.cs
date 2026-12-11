@@ -2,8 +2,8 @@ namespace Helpers;
 
 public class Vec2I(int x, int y) : IEquatable<Vec2I>
 {
-    public int X { get; set; } = x;
-    public int Y { get; set; } = y;
+    public int X { get;} = x;
+    public int Y { get;} = y;
     
     public static Vec2I operator +(Vec2I left, Vec2I right)
     {
@@ -53,4 +53,9 @@ public class Vec2I(int x, int y) : IEquatable<Vec2I>
     // ReSharper disable NonReadonlyMemberInGetHashCode
     public override int GetHashCode() => HashCode.Combine(X, Y);
     // ReSharper restore NonReadonlyMemberInGetHashCode
+    
+    public Vec2I Abs()
+    {
+        return new Vec2I(Math.Abs(X), Math.Abs(Y));
+    }
 }
