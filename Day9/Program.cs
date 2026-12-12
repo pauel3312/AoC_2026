@@ -29,6 +29,7 @@ foreach (var character in file)
         y++;
         continue;
     }
+    
     if (character == '#') blockageCount++;
     
     var position = new Vec2I(x, y);
@@ -84,9 +85,10 @@ var start = points.Values.First(v => v.Value != '#' && v.Value != '.');
 var path = start.CurrentPath(p => points[p]);
 var hashPath = path.ToHashSet();
 path.EnsureCapacity(points.Count);
+var last = path.Last();
 CompletePath();
 
-var previous = path.Last();
+var previous = last;
 var currentVector = path.Pop();
 var lastVector = currentVector;
 var nextVector = path.Pop();
@@ -97,6 +99,7 @@ while (path.Count > 0)
     currentVector = nextVector;
     nextVector = path.Pop();
 }
+
 points[nextVector].ChangeValue(currentVector, lastVector);
 
 
@@ -138,11 +141,9 @@ bool CompletePathRecursive(Location current, Location prev)
     if (current.Value == '#') return false;
     if (current.Value != '.')
     {
-        var openLinks = current.OpenLinks();
-        if (!openLinks.Remove(prev.Position)) return false;
-        var next = points[openLinks.First()];
+        var next = points[current.GetNext(prev.Position)!];
         if (!hashPath.Add(next.Position))
-            return TilesMissing() == 0 && next.Position == path.Last();
+            return TilesMissing() == 0 && next.Position == last;
         path.Push(next.Position);
         if (CompletePathRecursive(next, current))
             return true;
@@ -151,31 +152,29 @@ bool CompletePathRecursive(Location current, Location prev)
         return false;
     }
     
-    var neighbours = current.OtherLinks(prev.Position).Where(IsPositionValid).ToList();
+    var neighbours = current.OtherLinks(prev.Position).Where(IsPositionValid).Select(p => points[p]).ToList();
     var matching = neighbours
-        .Where(n => !".#".Contains(points[n].Value)
-                    && points[n].OpenLinks().Contains(current.Position))
+        .Where(n => !".#".Contains(n.Value)
+                    && n.OpenLinks().Contains(current.Position))
         .ToList();
     if (matching.Count > 0)
         neighbours = matching;
     
     foreach (var neighbour in neighbours)
     {
-        if (!points.TryGetValue(neighbour, out var next))
-            continue;
-        
-        if (!hashPath.Add(neighbour))
+        if (!hashPath.Add(neighbour.Position))
         {
-            if (TilesMissing() == 0 && neighbour == path.Last())
+            if (TilesMissing() == 0 && neighbour.Position == last)
                 return true;
             continue;
         }
         
-        path.Push(neighbour);
-        if (CompletePathRecursive(next, current))
+        path.Push(neighbour.Position);
+        if (CompletePathRecursive(neighbour, current))
             return true;
-        Assert(path.Pop() == neighbour);
-        hashPath.Remove(neighbour);
+        Assert(path.Pop() == neighbour.Position);
+        hashPath.Remove(neighbour.Position);
     }
+    
     return false;
 }

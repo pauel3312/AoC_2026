@@ -29,7 +29,7 @@ public class Location(Vec2I position, char value)
     public int PrintTime => BasePrintTime * (Position.Y + 1000 * Position.X + 1);
     
     
-    public List<Vec2I> OpenLinks() => Value switch
+    public Vec2I[] OpenLinks() => Value switch
     {
         '.' => [],
         '|' => [Up, Down],
