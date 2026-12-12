@@ -51,21 +51,33 @@ watch.Stop();
 Console.WriteLine($"Parsing done in {watch.ElapsedMilliseconds}ms");
 
 watch.Restart();
+var connected = new Dictionary<Vec2I, HashSet<Vec2I>>();
+var undecided = new Dictionary<Vec2I, HashSet<Vec2I>>();
+var segments = new UnionFind<Vec2I>();
+var repairPending = new Queue<Vec2I>();
+var repairQueued = new HashSet<Vec2I>();
 
-while (pending.Count > 0)
+foreach (var location in points.Values.Where(location => location.Value != '#'))
 {
-    var point = pending.Dequeue();
-    queued.Remove(point);
-    
-    var location = points[point];
-    if (!location.TryResolveLocal(points.GetValueOrDefault)) continue;
-    
-    foreach (var neighbour in location.Neighbours.Where(neighbour =>
-                 IsPositionValid(neighbour) &&
-                 queued.Add(neighbour)))
-        pending.Enqueue(neighbour);
+    connected.Add(location.Position, []);
+    undecided.Add(location.Position, location.Neighbours
+        .Where(neighbour => points.TryGetValue(neighbour, out var other) && other.Value != '#')
+        .ToHashSet());
+    segments.Add(location.Position);
+    repairPending.Enqueue(location.Position);
+    repairQueued.Add(location.Position);
+}
+watch.Stop();
+Console.WriteLine($"Setup done in {watch.ElapsedMilliseconds}ms");
+
+watch.Restart();
+foreach (var location in points.Values.Where(location => location.Value is not '.' and not '#'))
+{
+    var openLinks = location.OpenLinks().ToHashSet();
+    DecideEdgesOf(location.Position, openLinks.Contains);
 }
 
+RepairSegmented();
 var partOneResult = points.Values.Aggregate(BigInteger.Zero, (sum, p) => sum + p.PrintTime);
 watch.Stop();
 Console.WriteLine($"Part 1 done in {watch.ElapsedMilliseconds}ms");
@@ -81,27 +93,8 @@ for (var i = 0; i < height; i++)
 
 
 watch.Restart();
-var start = points.Values.First(v => v.Value != '#' && v.Value != '.');
-var path = start.CurrentPath(p => points[p]);
-var hashPath = path.ToHashSet();
-path.EnsureCapacity(points.Count);
-var last = path.Last();
-CompletePath();
-
-var previous = last;
-var currentVector = path.Pop();
-var lastVector = currentVector;
-var nextVector = path.Pop();
-while (path.Count > 0)
-{
-    points[currentVector].ChangeValue(previous, nextVector);
-    previous = currentVector;
-    currentVector = nextVector;
-    nextVector = path.Pop();
-}
-
-points[nextVector].ChangeValue(currentVector, lastVector);
-
+while (PreventPrematureLoops())
+    RepairSegmented();
 
 var partTwoResult = points.Values.Aggregate(BigInteger.Zero, (sum, p) => sum + p.PrintTime);
 watch.Stop();
@@ -123,58 +116,63 @@ Console.WriteLine($"Part 1: {partOneResult}");
 Console.WriteLine($"Part 2: {partTwoResult}");
 return;
 
-bool IsPositionValid(Vec2I pos) => pos.X < width && pos.Y < height && pos is { X: >= 0, Y: >= 0 };
-
-int TilesMissing() => points.Count - (path.Count + blockageCount);
-
-void CompletePath()
+void DecideEdge(Vec2I a, Vec2I b, bool connect)
 {
-    var current = points[path.Pop()];
-    var prev = points[path.Peek()];
-    hashPath.Add(current.Position);
-    path.Push(current.Position);
-    Console.WriteLine(CompletePathRecursive(current, prev));
+    if (!undecided[a].Remove(b)) return;
+    undecided[b].Remove(a);
+
+    if (connect)
+    {
+        connected[a].Add(b);
+        connected[b].Add(a);
+        segments.Union(a, b);
+    }
+
+    foreach (var point in new[] { a, b })
+    {
+        if (repairQueued.Add(point)) repairPending.Enqueue(point);
+        if (connected[point].Count != 2) continue;
+        var edges = connected[point].ToArray();
+        points[point].ChangeValue(edges[0], edges[1]);
+    }
 }
 
-bool CompletePathRecursive(Location current, Location prev)
+void DecideEdgesOf(Vec2I point, Func<Vec2I, bool> connectTo)
 {
-    if (current.Value == '#') return false;
-    if (current.Value != '.')
+    foreach (var other in undecided[point].ToArray())
+        DecideEdge(point, other, connectTo(other));
+}
+
+void RepairSegmented()
+{
+    while (repairPending.Count > 0)
     {
-        var next = points[current.GetNext(prev.Position)!];
-        if (!hashPath.Add(next.Position))
-            return TilesMissing() == 0 && next.Position == last;
-        path.Push(next.Position);
-        if (CompletePathRecursive(next, current))
-            return true;
-        Assert(path.Pop() == next.Position);
-        hashPath.Remove(next.Position);
-        return false;
+        var point = repairPending.Dequeue();
+        repairQueued.Remove(point);
+
+        var numEdges = connected[point].Count;
+        var numUndecided = undecided[point].Count;
+
+        if (numEdges == 2)
+            DecideEdgesOf(point, _ => false);
+        else if (numEdges + numUndecided == 2)
+            DecideEdgesOf(point, _ => true);
     }
-    
-    var neighbours = current.OtherLinks(prev.Position).Where(IsPositionValid).Select(p => points[p]).ToList();
-    var matching = neighbours
-        .Where(n => !".#".Contains(n.Value)
-                    && n.OpenLinks().Contains(current.Position))
-        .ToList();
-    if (matching.Count > 0)
-        neighbours = matching;
-    
-    foreach (var neighbour in neighbours)
+}
+
+bool PreventPrematureLoops()
+{
+    if (segments.SetSizes.Length == 1) return false;
+
+    var decidedAnyEdges = false;
+    foreach (var point in connected.Keys.ToArray())
     {
-        if (!hashPath.Add(neighbour.Position))
+        foreach (var other in undecided[point].ToArray())
         {
-            if (TilesMissing() == 0 && neighbour.Position == last)
-                return true;
-            continue;
+            if (!segments.Find(point).Equals(segments.Find(other))) continue;
+            DecideEdge(point, other, false);
+            decidedAnyEdges = true;
         }
-        
-        path.Push(neighbour.Position);
-        if (CompletePathRecursive(neighbour, current))
-            return true;
-        Assert(path.Pop() == neighbour.Position);
-        hashPath.Remove(neighbour.Position);
     }
-    
-    return false;
+    return decidedAnyEdges;
 }
