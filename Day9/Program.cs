@@ -2,7 +2,6 @@
 using System.Numerics;
 using Day9;
 using Helpers;
-using static Helpers.Helpers;
 
 #if DEBUG
 const string inputFileName = "test.txt";
@@ -17,7 +16,6 @@ var points = new Dictionary<Vec2I, Location>();
 var x = 0;
 var y = 0;
 int? width = null;
-var blockageCount = 0;
 
 var watch = Stopwatch.StartNew();
 foreach (var character in file)
@@ -30,22 +28,12 @@ foreach (var character in file)
         continue;
     }
     
-    if (character == '#') blockageCount++;
-    
     var position = new Vec2I(x, y);
     points.Add(position, new Location(position, character));
     x++;
 }
 
 var height = y + 1;
-
-var pending = new Queue<Vec2I>();
-var queued = new HashSet<Vec2I>();
-
-foreach (var location in points.Values.Where(location => location.Value == '.' && queued.Add(location.Position)))
-{
-    pending.Enqueue(location.Position);
-}
 
 watch.Stop();
 Console.WriteLine($"Parsing done in {watch.ElapsedMilliseconds}ms");
